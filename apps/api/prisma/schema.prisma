@@ -1,0 +1,582 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// ENUMS
+// =============================================================================
+
+enum MerchantStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum MerchantRole {
+  OWNER
+  ADMIN
+  DEVELOPER
+  FINANCE
+  VIEWER
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  COMPLIANCE
+  OPS_SUPPORT
+  AUDITOR
+}
+
+enum GatewayEnvironment {
+  LIVE
+  TEST
+}
+
+enum Currency {
+  USD
+  KHR
+}
+
+enum PaymentProviderType {
+  ABA_STATIC_LINK
+  MOCK
+  ABA_OFFICIAL_API
+}
+
+enum LinkFormatType {
+  PAYWAY_STATIC_LINK
+  ABA_DYNAMIC_LINK
+  MOCK_LINK
+}
+
+enum VerificationCapability {
+  NONE_STATIC
+  SIGNED_WEBHOOK
+  API_POLL_AND_WEBHOOK
+  API_POLL
+}
+
+enum ProviderConnectionStatus {
+  UNTESTED
+  VALID_UNVERIFIABLE
+  ACTIVE_VERIFIED
+  INVALID
+  DISABLED
+}
+
+enum PaymentStatus {
+  CREATING
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+  REVIEW_REQUIRED
+  UNKNOWN
+}
+
+enum VerificationSource {
+  PROVIDER_WEBHOOK
+  PROVIDER_QUERY
+  MOCK_CALLBACK
+  BROWSER_NETWORK_RESPONSE
+}
+
+enum PaymentVerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  FAILED
+  EXPIRED
+  MISMATCH
+  UNKNOWN
+}
+
+enum BrowserMonitorSessionStatus {
+  QUEUED
+  INITIALIZING
+  MONITORING
+  WAITING_PAYMENT
+  VERIFIED
+  FAILED
+  EXPIRED
+  UNKNOWN
+  ERROR
+  CLOSED
+}
+
+enum VerificationOutcome {
+  VERIFIED_PAID
+  REJECTED_SIGNATURE
+  MISMATCH_REVIEW
+  DUPLICATE_IGNORED
+  LATE_PAYMENT_REVIEW
+  PROVIDER_FAILED
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  RETRYING
+  DEAD_LETTER
+}
+
+enum AuditActorType {
+  MERCHANT_USER
+  API_KEY
+  ADMIN_USER
+  SYSTEM
+}
+
+// =============================================================================
+// 1. USER & 2. MERCHANT & 3. MERCHANT MEMBER
+// =============================================================================
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique @db.VarChar(255)
+  fullName        String    @map("full_name") @db.VarChar(150)
+  phone           String?   @db.VarChar(32)
+  passwordHash    String    @map("password_hash") @db.Text
+  isEmailVerified Boolean   @default(false) @map("is_email_verified")
+  lastLoginAt     DateTime? @map("last_login_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships MerchantMember[]
+  auditLogs   AuditLog[]       @relation("ActorUserAuditLogs")
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Merchant {
+  id              String         @id @default(uuid()) @db.Uuid
+  businessName    String         @map("business_name") @db.VarChar(200)
+  slug            String         @unique @db.VarChar(120)
+  contactEmail    String         @map("contact_email") @db.VarChar(255)
+  contactPhone    String?        @map("contact_phone") @db.VarChar(32)
+  logoUrl         String?        @map("logo_url") @db.VarChar(512)
+  websiteUrl      String?        @map("website_url") @db.VarChar(512)
+  defaultCurrency Currency       @default(USD) @map("default_currency")
+  status          MerchantStatus @default(PENDING)
+  approvedAt      DateTime?      @map("approved_at") @db.Timestamptz(6)
+  deletedAt       DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  members           MerchantMember[]
+  apiKeys           ApiKey[]
+  paymentSettings   MerchantPaymentSetting[]
+  payments          Payment[]
+  paymentAttempts   PaymentAttempt[]
+  paymentEvents     PaymentEvent[]
+  verifications     PaymentVerification[]
+  webhookEndpoints  WebhookEndpoint[]
+  webhookDeliveries WebhookDelivery[]
+  idempotencyKeys   IdempotencyKey[]
+  auditLogs         AuditLog[]
+  monitorSessions   PaymentMonitorSession[]
+
+  @@index([status])
+  @@index([deletedAt])
+  @@map("merchants")
+}
+
+model MerchantMember {
+  id         String       @id @default(uuid()) @db.Uuid
+  merchantId String       @map("merchant_id") @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  role       MerchantRole @default(VIEWER)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, userId])
+  @@index([userId])
+  @@map("merchant_members")
+}
+
+// =============================================================================
+// 4. API KEY & 5. MERCHANT PAYMENT SETTING
+// =============================================================================
+
+model ApiKey {
+  id                      String             @id @default(uuid()) @db.Uuid
+  merchantId              String             @map("merchant_id") @db.Uuid
+  name                    String             @db.VarChar(120)
+  environment             GatewayEnvironment
+  keyPrefix               String             @unique @map("key_prefix") @db.VarChar(32)
+  keyHash                 String             @map("key_hash") @db.Text
+  scopes                  Json               @default("[]")
+  abaEncryptedConfig      String?            @map("aba_encrypted_config") @db.Text
+  abaEncryptionKeyVersion Int?               @map("aba_encryption_key_version")
+  abaMaskedDisplayUrl     String?            @map("aba_masked_display_url") @db.VarChar(255)
+  abaDisplayName          String?            @map("aba_display_name") @db.VarChar(120)
+  abaLinkFormat           LinkFormatType?    @map("aba_link_format")
+  webhookEndpointId       String?            @map("webhook_endpoint_id") @db.Uuid
+  lastUsedAt              DateTime?          @map("last_used_at") @db.Timestamptz(6)
+  expiresAt               DateTime?          @map("expires_at") @db.Timestamptz(6)
+  revokedAt               DateTime?          @map("revoked_at") @db.Timestamptz(6)
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchant        Merchant         @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  webhookEndpoint WebhookEndpoint? @relation(fields: [webhookEndpointId], references: [id], onDelete: SetNull)
+  payments        Payment[]
+
+  @@index([merchantId, environment])
+  @@index([webhookEndpointId])
+  @@index([revokedAt])
+  @@map("api_keys")
+}
+
+model MerchantPaymentSetting {
+  id                     String                   @id @default(uuid()) @db.Uuid
+  merchantId             String                   @map("merchant_id") @db.Uuid
+  environment            GatewayEnvironment
+  provider               PaymentProviderType
+  encryptedConfig        String                   @map("encrypted_config") @db.Text
+  encryptionKeyVersion   Int                      @default(1) @map("encryption_key_version")
+  maskedDisplayUrl       String?                  @map("masked_display_url") @db.VarChar(255)
+  linkFormat             LinkFormatType?          @map("link_format")
+  verificationCapability VerificationCapability   @default(NONE_STATIC) @map("verification_capability")
+  connectionStatus       ProviderConnectionStatus @default(UNTESTED) @map("connection_status")
+  webhookIngressToken    String?                  @unique @map("webhook_ingress_token") @db.VarChar(64)
+  isEnabled              Boolean                  @default(false) @map("is_enabled")
+  lastTestedAt           DateTime?                @map("last_tested_at") @db.Timestamptz(6)
+  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, environment, provider])
+  @@index([merchantId, isEnabled])
+  @@map("merchant_payment_settings")
+}
+
+// =============================================================================
+// 6. PAYMENT, 7. ATTEMPT, 8. EVENT (OUTBOX), 9. VERIFICATION, 10. SESSION
+// =============================================================================
+
+model Payment {
+  id                String              @id @default(uuid()) @db.Uuid
+  publicId          String              @unique @map("public_id") @db.VarChar(40)
+  merchantId        String              @map("merchant_id") @db.Uuid
+  apiKeyId          String?             @map("api_key_id") @db.Uuid
+  environment       GatewayEnvironment
+  referenceId       String              @map("reference_id") @db.VarChar(128)
+  amount            Decimal             @db.Decimal(19, 4)
+  currency          Currency
+  description       String?             @db.VarChar(500)
+  provider           PaymentProviderType
+  providerReference  String?                   @map("provider_reference") @db.VarChar(128)
+  abaTranId          String?                   @unique @map("aba_tran_id") @db.VarChar(128)
+  status             PaymentStatus             @default(CREATING)
+  verificationStatus PaymentVerificationStatus @default(UNVERIFIED) @map("verification_status")
+  browserSessionId   String?                   @map("browser_session_id") @db.VarChar(128)
+  checkoutUrl        String?                   @map("checkout_url") @db.VarChar(1024)
+  qrString          String?             @map("qr_string") @db.Text
+  returnUrl         String?             @map("return_url") @db.VarChar(1024)
+  lockVersion       Int                 @default(0) @map("lock_version")
+  expiresAt         DateTime?           @map("expires_at") @db.Timestamptz(6)
+  nextVerificationAt DateTime?          @map("next_verification_at") @db.Timestamptz(6)
+  paidAt            DateTime?           @map("paid_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchant         Merchant              @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  apiKey           ApiKey?               @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  attempts         PaymentAttempt[]
+  events           PaymentEvent[]
+  verifications    PaymentVerification[]
+  providerSessions ProviderSession[]
+  monitorSessions  PaymentMonitorSession[]
+
+  @@unique([merchantId, environment, referenceId])
+  @@index([merchantId, status, createdAt(sort: Desc)])
+  @@index([merchantId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@index([provider, providerReference])
+  @@index([verificationStatus])
+  @@index([browserSessionId])
+  @@index([nextVerificationAt])
+  @@index([apiKeyId])
+  @@map("payments")
+}
+
+model PaymentAttempt {
+  id            String              @id @default(uuid()) @db.Uuid
+  paymentId     String              @map("payment_id") @db.Uuid
+  merchantId    String              @map("merchant_id") @db.Uuid
+  attemptNumber Int                 @map("attempt_number")
+  provider      PaymentProviderType
+  status        String              @db.VarChar(64)
+  errorCode     String?             @map("error_code") @db.VarChar(64)
+  errorMessage  String?             @map("error_message") @db.VarChar(500)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment  Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, attemptNumber])
+  @@index([merchantId, createdAt(sort: Desc)])
+  @@map("payment_attempts")
+}
+
+model PaymentEvent {
+  id                String         @id @default(uuid()) @db.Uuid
+  paymentId         String         @map("payment_id") @db.Uuid
+  merchantId        String         @map("merchant_id") @db.Uuid
+  eventType         String         @map("event_type") @db.VarChar(80)
+  fromStatus        PaymentStatus? @map("from_status")
+  toStatus          PaymentStatus  @map("to_status")
+  payload           Json
+  outboxPublishedAt DateTime?      @map("outbox_published_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment           Payment           @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  merchant          Merchant          @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  webhookDeliveries WebhookDelivery[]
+
+  @@index([outboxPublishedAt, createdAt])
+  @@index([paymentId, createdAt])
+  @@index([merchantId, createdAt(sort: Desc)])
+  @@map("payment_events")
+}
+
+model PaymentVerification {
+  id               String              @id @default(uuid()) @db.Uuid
+  paymentId        String              @map("payment_id") @db.Uuid
+  merchantId       String              @map("merchant_id") @db.Uuid
+  source           VerificationSource
+  providerEventId  String              @unique @map("provider_event_id") @db.VarChar(160)
+  observedAmount   Decimal?            @map("observed_amount") @db.Decimal(19, 4)
+  observedCurrency String?             @map("observed_currency") @db.VarChar(16)
+  signatureValid   Boolean             @map("signature_valid")
+  amountMatched    Boolean             @map("amount_matched")
+  currencyMatched  Boolean             @map("currency_matched")
+  outcome          VerificationOutcome
+  redactedEvidence Json                @map("redacted_evidence")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment  Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, createdAt])
+  @@index([merchantId, createdAt(sort: Desc)])
+  @@map("payment_verifications")
+}
+
+enum AbaMonitoringStatus {
+  STARTING
+  WAITING
+  SUCCESS_REPORTED
+  FAILED_REPORTED
+  EXPIRED_REPORTED
+  MONITORING_ERROR
+}
+
+model ProviderSession {
+  id                   String              @id @default(uuid()) @db.Uuid
+  paymentId            String              @map("payment_id") @db.Uuid
+  provider             PaymentProviderType
+  externalSessionId    String?             @map("external_session_id") @db.VarChar(160)
+  targetUrl            String?             @map("target_url") @db.VarChar(1024)
+  qrPayload            String?             @map("qr_payload") @db.Text
+  capabilitiesSnapshot Json                @map("capabilities_snapshot")
+  expiresAt            DateTime?           @map("expires_at") @db.Timestamptz(6)
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  monitoringStatus         AbaMonitoringStatus? @map("monitoring_status")
+  monitoringStartedAt      DateTime?            @map("monitoring_started_at") @db.Timestamptz(6)
+  monitoringLastCheckedAt  DateTime?            @map("monitoring_last_checked_at") @db.Timestamptz(6)
+  monitoringCompletedAt    DateTime?            @map("monitoring_completed_at") @db.Timestamptz(6)
+  monitoringErrorCode      String?              @map("monitoring_error_code") @db.VarChar(64)
+  observedReference        String?              @map("observed_reference") @db.VarChar(128)
+  observedAmount           Decimal?             @map("observed_amount") @db.Decimal(19, 4)
+  observedCurrency         Currency?            @map("observed_currency")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([provider, externalSessionId])
+  @@map("provider_sessions")
+}
+
+model PaymentMonitorSession {
+  id               String                      @id @default(uuid()) @db.Uuid
+  paymentId        String                      @map("payment_id") @db.Uuid
+  merchantId       String                      @map("merchant_id") @db.Uuid
+  browserSessionId String                      @unique @map("browser_session_id") @db.VarChar(128)
+  workerId         String?                     @map("worker_id") @db.VarChar(128)
+  status           BrowserMonitorSessionStatus @default(QUEUED)
+  targetOrigin     String                      @map("target_origin") @db.VarChar(255)
+  lastEventType    String?                     @map("last_event_type") @db.VarChar(80)
+  observedTranId   String?                     @map("observed_tran_id") @db.VarChar(128)
+  observedAmount   Decimal?                    @map("observed_amount") @db.Decimal(19, 4)
+  observedCurrency Currency?                   @map("observed_currency")
+  sanitizedEvidence Json?                      @map("sanitized_evidence")
+  errorCode        String?                     @map("error_code") @db.VarChar(80)
+  errorMessage     String?                     @map("error_message") @db.VarChar(500)
+  startedAt        DateTime?                   @map("started_at") @db.Timestamptz(6)
+  lastActivityAt   DateTime?                   @map("last_activity_at") @db.Timestamptz(6)
+  completedAt      DateTime?                   @map("completed_at") @db.Timestamptz(6)
+  expiresAt        DateTime?                   @map("expires_at") @db.Timestamptz(6)
+  createdAt        DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  payment  Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt(sort: Desc)])
+  @@index([merchantId, status, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@index([observedTranId])
+  @@map("payment_monitor_sessions")
+}
+
+// =============================================================================
+// 11. WEBHOOK ENDPOINT & 12. WEBHOOK DELIVERY
+// =============================================================================
+
+model WebhookEndpoint {
+  id                      String             @id @default(uuid()) @db.Uuid
+  merchantId              String             @map("merchant_id") @db.Uuid
+  environment             GatewayEnvironment
+  url                     String             @db.VarChar(1024)
+  encryptedSecret         String             @map("encrypted_secret") @db.Text
+  previousEncryptedSecret String?            @map("previous_encrypted_secret") @db.Text
+  previousSecretExpiresAt DateTime?          @map("previous_secret_expires_at") @db.Timestamptz(6)
+  secretVersion           Int                @default(1) @map("secret_version")
+  subscribedEvents Json               @map("subscribed_events")
+  isActive         Boolean            @default(true) @map("is_active")
+  isKeyScoped      Boolean            @default(false) @map("is_key_scoped")
+  deletedAt        DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchant   Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+  apiKeys    ApiKey[]
+
+  @@index([merchantId, environment, isActive])
+  @@index([deletedAt])
+  @@map("webhook_endpoints")
+}
+
+model WebhookDelivery {
+  id                String                @id @default(uuid()) @db.Uuid
+  webhookEndpointId String                @map("webhook_endpoint_id") @db.Uuid
+  paymentEventId    String                @map("payment_event_id") @db.Uuid
+  merchantId        String                @map("merchant_id") @db.Uuid
+  eventType         String?               @map("event_type") @db.VarChar(80)
+  deliveryEventId   String                @unique @map("delivery_event_id") @db.VarChar(80)
+  attemptCount      Int                   @default(0) @map("attempt_count")
+  httpStatus        Int?                  @map("http_status")
+  responseExcerpt   String?               @map("response_excerpt") @db.VarChar(1000)
+  status            WebhookDeliveryStatus @default(PENDING)
+  nextRetryAt       DateTime?             @map("next_retry_at") @db.Timestamptz(6)
+  deliveredAt       DateTime?             @map("delivered_at") @db.Timestamptz(6)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  webhookEndpoint WebhookEndpoint @relation(fields: [webhookEndpointId], references: [id], onDelete: Cascade)
+  paymentEvent    PaymentEvent    @relation(fields: [paymentEventId], references: [id], onDelete: Cascade)
+  merchant        Merchant        @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@unique([webhookEndpointId, paymentEventId])
+  @@index([merchantId, status, createdAt(sort: Desc)])
+  @@index([status, nextRetryAt])
+  @@map("webhook_deliveries")
+}
+
+// =============================================================================
+// 13. IDEMPOTENCY KEY, 14. AUDIT LOG, 15. ADMIN USER, 16. SYSTEM SETTING
+// =============================================================================
+
+model IdempotencyKey {
+  id             String   @id @default(uuid()) @db.Uuid
+  merchantId     String   @map("merchant_id") @db.Uuid
+  endpoint       String   @db.VarChar(160)
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(128)
+  requestHash    String   @map("request_hash") @db.VarChar(128)
+  responseStatus Int?     @map("response_status")
+  responseBody   Json?    @map("response_body")
+  lockedUntil    DateTime @map("locked_until") @db.Timestamptz(6)
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, endpoint, idempotencyKey])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model AuditLog {
+  id           String         @id @default(uuid()) @db.Uuid
+  merchantId   String?        @map("merchant_id") @db.Uuid
+  actorUserId  String?        @map("actor_user_id") @db.Uuid
+  actorAdminId String?        @map("actor_admin_id") @db.Uuid
+  actorType    AuditActorType @map("actor_type")
+  action       String         @db.VarChar(120)
+  entityType   String         @map("entity_type") @db.VarChar(80)
+  entityId     String         @map("entity_id") @db.VarChar(128)
+  ipAddress    String?        @map("ip_address") @db.VarChar(64)
+  userAgent    String?        @map("user_agent") @db.VarChar(512)
+  metadata     Json           @default("{}")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  merchant   Merchant?  @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  actorUser  User?      @relation("ActorUserAuditLogs", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorAdmin AdminUser? @relation("ActorAdminAuditLogs", fields: [actorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([merchantId, createdAt(sort: Desc)])
+  @@index([actorAdminId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model AdminUser {
+  id                  String    @id @default(uuid()) @db.Uuid
+  email               String    @unique @db.VarChar(255)
+  fullName            String    @map("full_name") @db.VarChar(150)
+  passwordHash        String    @map("password_hash") @db.Text
+  role                AdminRole @default(OPS_SUPPORT)
+  isActive            Boolean   @default(true) @map("is_active")
+  mfaEnabled          Boolean   @default(false) @map("mfa_enabled")
+  totpEncryptedSecret String?   @map("totp_encrypted_secret") @db.Text
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  auditLogs      AuditLog[]      @relation("ActorAdminAuditLogs")
+  systemSettings SystemSetting[]
+
+  @@index([isActive])
+  @@map("admin_users")
+}
+
+model SystemSetting {
+  id               String   @id @default(uuid()) @db.Uuid
+  key              String   @unique @db.VarChar(120)
+  value            Json
+  isEncrypted      Boolean  @default(false) @map("is_encrypted")
+  updatedByAdminId String?  @map("updated_by_admin_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedByAdmin AdminUser? @relation(fields: [updatedByAdminId], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}

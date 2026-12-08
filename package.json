@@ -1,0 +1,34 @@
+{
+  "name": "sakurapay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SakuraPay — Multi-Merchant Payment Gateway Platform",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@sakurapay/shared && npm run build --workspace=@sakurapay/ui && npm run build --workspace=@sakurapay/api && npm run build --workspace=@sakurapay/merchant-web && npm run build --workspace=@sakurapay/admin-web",
+    "dev:api": "npm run start:dev --workspace=@sakurapay/api",
+    "dev:merchant": "npm run dev --workspace=@sakurapay/merchant-web",
+    "dev:admin": "npm run dev --workspace=@sakurapay/admin-web",
+    "lint": "npm run typecheck",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:api:e2e": "npm run test:e2e --workspace=@sakurapay/api",
+    "test:browser:e2e": "playwright test",
+    "verify:e2e": "node scripts/verify-e2e.mjs",
+    "db:generate": "npm run prisma:generate --workspace=@sakurapay/api",
+    "db:migrate": "npm run prisma:migrate:deploy --workspace=@sakurapay/api",
+    "infra:up": "node scripts/dev-infra.mjs up",
+    "infra:down": "node scripts/dev-infra.mjs down",
+    "infra:status": "node scripts/dev-infra.mjs status"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0"
+  }
+}
