@@ -14,7 +14,7 @@ export default function DashboardDocsPage(): React.ReactElement {
     >
       <PageTransition className="space-y-6">
         <GlassCard padding="lg" className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-sakura-text">
               {km ? 'បង្កើតវគ្គទូទាត់ (Create Payment Session)' : 'Create Payment Session'}
             </h2>
@@ -39,7 +39,7 @@ export default function DashboardDocsPage(): React.ReactElement {
           <h2 className="text-base font-semibold text-sakura-text">
             {km ? 'ចំណុចតភ្ជាប់ API សំខាន់ៗ (Core Merchant Endpoints)' : 'Core Merchant Endpoints'}
           </h2>
-          <ul className="space-y-2 font-mono text-xs text-sakura-deep">
+          <ul className="space-y-2 break-words font-mono text-xs text-sakura-deep">
             <li>POST /api/v1/payments</li>
             <li>GET /api/v1/payments</li>
             <li>GET /api/v1/payments/:id</li>

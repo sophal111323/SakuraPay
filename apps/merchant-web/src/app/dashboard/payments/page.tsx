@@ -453,7 +453,7 @@ function PaymentsPageInner(): React.ReactElement {
         description={km ? 'បង្កើតសំណើបង់ប្រាក់ដោយប្រើអ្នកផ្តល់សេវាដែលបានបើកដំណើរការ។' : 'Creates an idempotent payment request using your enabled provider.'}
       >
         <form onSubmit={handleCreatePayment} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField id="pay-amt" label={km ? 'ចំនួនទឹកប្រាក់' : 'Amount'} required>
               <Input
                 id="pay-amt"
@@ -497,11 +497,11 @@ function PaymentsPageInner(): React.ReactElement {
               onChange={(e) => setDescription(e.target.value)}
             />
           </FormField>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setCreateOpen(false)}>
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={() => setCreateOpen(false)} className="w-full sm:w-auto">
               {km ? 'បោះបង់' : 'Cancel'}
             </Button>
-            <Button type="submit" variant="primary" isLoading={creating}>
+            <Button type="submit" variant="primary" isLoading={creating} className="w-full sm:w-auto">
               {km ? 'បង្កើតវគ្គទូទាត់' : 'Create Session'}
             </Button>
           </div>

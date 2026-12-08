@@ -346,8 +346,8 @@ function ApiKeysInner(): React.ReactElement {
     <PageTransition className="space-y-6">
       <GlassCard padding="lg">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-semibold text-sakura-text">
                 {km
                   ? `សោ API និងតំណ ABA Merchant ១-ទល់-១ (${environment})`
@@ -367,6 +367,7 @@ function ApiKeysInner(): React.ReactElement {
           <Button
             type="button"
             variant="primary"
+            className="w-full shrink-0 sm:w-auto"
             leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
             onClick={openCreateModal}
           >

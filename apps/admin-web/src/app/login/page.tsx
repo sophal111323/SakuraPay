@@ -90,8 +90,8 @@ export default function AdminLoginPage(): React.ReactElement {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-sakura-bg bg-sakura-ambient px-4 py-12">
-      <div className="mb-8 flex items-center gap-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-sakura-bg bg-sakura-ambient px-4 py-8 sm:py-12">
+      <div className="mb-6 flex flex-wrap items-center justify-center gap-3 sm:mb-8 sm:gap-4">
         <SakuraBrandMark
           subtitle={km ? 'ការគ្រប់គ្រងប្រព័ន្ធ' : 'Platform Administration'}
           badgeText="ADMIN"

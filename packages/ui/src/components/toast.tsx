@@ -108,7 +108,7 @@ export function ToastProvider({
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed bottom-5 right-5 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2.5 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-full sm:max-w-sm"
       >
         <AnimatePresence>
           {toasts.map((toast) => {

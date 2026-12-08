@@ -27,7 +27,7 @@ export default function LandingPage(): React.ReactElement {
 
   return (
     <PublicSiteShell>
-      <section className="mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 lg:px-8 lg:pt-24">
+      <section className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-16 lg:px-8 lg:pt-24">
         <div className="mx-auto max-w-3xl text-center">
           <RevealUp delay={0.05} y={34} duration={0.85}>
             <StatusBadge
@@ -40,7 +40,7 @@ export default function LandingPage(): React.ReactElement {
             />
           </RevealUp>
           <RevealUp delay={0.18} y={34} duration={0.95}>
-            <h1 className="mt-6 text-4xl font-bold leading-[1.3] tracking-tight text-sakura-text sm:text-5xl sm:leading-[1.28] lg:text-6xl lg:leading-[1.26]">
+            <h1 className="mt-5 text-3xl font-bold leading-[1.28] tracking-tight text-sakura-text sm:mt-6 sm:text-5xl sm:leading-[1.28] lg:text-6xl lg:leading-[1.26]">
               {km ? (
                 <>
                   ប្រព័ន្ធទូទាត់ប្រាក់ USD &amp; KHR{' '}
@@ -66,18 +66,19 @@ export default function LandingPage(): React.ReactElement {
             </p>
           </RevealUp>
           <RevealUp delay={0.46} y={34} duration={0.98}>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-              <Link href="/register">
+            <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
+              <Link href="/register" className="w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
+                  className="w-full sm:w-auto"
                   rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 >
                   {km ? 'បង្កើតគណនីអាជីវករ' : 'Create Merchant Account'}
                 </Button>
               </Link>
-              <Link href="/docs">
-                <Button variant="glass" size="lg">
+              <Link href="/docs" className="w-full sm:w-auto">
+                <Button variant="glass" size="lg" className="w-full sm:w-auto">
                   {km ? 'មើលឯកសារ REST API v1' : 'Explore REST API v1'}
                 </Button>
               </Link>
@@ -85,7 +86,7 @@ export default function LandingPage(): React.ReactElement {
           </RevealUp>
         </div>
 
-        <RevealUp delay={0.6} y={34} duration={1.05} className="mt-16">
+        <RevealUp delay={0.6} y={34} duration={1.05} className="mt-12 sm:mt-16">
           <BentoGrid>
             <BentoCard
               colSpan={7}

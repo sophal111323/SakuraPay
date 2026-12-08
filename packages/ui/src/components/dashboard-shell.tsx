@@ -250,12 +250,12 @@ export function DashboardShell({
               animate={prefersReducedMotion ? { opacity: 1 } : { x: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { x: -260 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: 'easeOut' }}
-              className="relative z-10 h-full w-72 border-r border-sakura-primary/15 bg-white/95 shadow-modal backdrop-blur-xl"
+              className="relative z-10 h-full w-72 max-w-[85vw] border-r border-sakura-primary/15 bg-white/95 shadow-modal backdrop-blur-xl"
             >
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                aria-label="Close navigation menu"
+                aria-label={km ? 'បិទម៉ឺនុយរុករក' : 'Close navigation menu'}
                 className="absolute right-3 top-5 rounded-xl p-2 text-sakura-muted hover:bg-sakura-soft hover:text-sakura-text"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -277,13 +277,13 @@ export function DashboardShell({
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-col lg:pl-64">
         <header className="sticky top-0 z-20 border-b border-sakura-primary/10 bg-white/75 backdrop-blur-xl">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-1 items-center gap-3">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2 sm:flex-1 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sakura-primary/15 bg-white/80 text-sakura-text lg:hidden"
+                aria-label={km ? 'បើកម៉ឺនុយរុករក' : 'Open navigation menu'}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sakura-primary/15 bg-white/80 text-sakura-text sm:h-10 sm:w-10 lg:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -303,14 +303,14 @@ export function DashboardShell({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 lg:gap-3">
               <button
                 type="button"
                 onClick={toggleLang}
                 aria-label={km ? 'ប្តូរទៅភាសាអង់គ្លេស' : 'Switch to Khmer'}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sakura-primary/15 bg-white/85 px-2.5 text-xs font-semibold text-sakura-deep shadow-sm transition-colors hover:bg-sakura-soft"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-sakura-primary/15 bg-white/85 px-2 text-xs font-semibold text-sakura-deep shadow-sm transition-colors hover:bg-sakura-soft sm:h-9 sm:gap-1.5 sm:px-2.5"
               >
-                <Globe className="h-3.5 w-3.5 text-sakura-primary" aria-hidden="true" />
+                <Globe className="h-3.5 w-3.5 shrink-0 text-sakura-primary" aria-hidden="true" />
                 <span>{km ? 'ខ្មែរ' : 'EN'}</span>
               </button>
 
@@ -318,13 +318,13 @@ export function DashboardShell({
                 <div
                   role="group"
                   aria-label={km ? 'ជ្រើសរើសបរិស្ថានប្រព័ន្ធ' : 'Gateway environment selector'}
-                  className="inline-flex items-center rounded-xl border border-sakura-primary/15 bg-sakura-soft/80 p-0.5 text-xs font-semibold"
+                  className="inline-flex shrink-0 items-center rounded-xl border border-sakura-primary/15 bg-sakura-soft/80 p-0.5 text-[11px] font-semibold sm:text-xs"
                 >
                   <button
                     type="button"
                     onClick={() => onEnvironmentChange('TEST')}
                     className={cn(
-                      'rounded-lg px-2.5 py-1 transition-colors',
+                      'whitespace-nowrap rounded-lg px-2 py-1 transition-colors sm:px-2.5',
                       environment === 'TEST'
                         ? 'bg-white text-sakura-deep shadow-sm'
                         : 'text-sakura-muted hover:text-sakura-text',
@@ -336,7 +336,7 @@ export function DashboardShell({
                     type="button"
                     onClick={() => onEnvironmentChange('LIVE')}
                     className={cn(
-                      'rounded-lg px-2.5 py-1 transition-colors',
+                      'whitespace-nowrap rounded-lg px-2 py-1 transition-colors sm:px-2.5',
                       environment === 'LIVE'
                         ? 'bg-sakura-pill text-white shadow-sm'
                         : 'text-sakura-muted hover:text-sakura-text',
@@ -350,11 +350,11 @@ export function DashboardShell({
               <button
                 type="button"
                 aria-label={km ? 'ការជូនដំណឹង' : 'Notifications'}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sakura-primary/12 bg-white/80 text-sakura-muted transition-colors hover:bg-sakura-soft hover:text-sakura-text"
+                className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sakura-primary/12 bg-white/80 text-sakura-muted transition-colors hover:bg-sakura-soft hover:text-sakura-text sm:h-9 sm:w-9"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadNotifications > 0 && (
-                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-sakura-primary ring-2 ring-white" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-sakura-primary ring-2 ring-white sm:right-2 sm:top-2" />
                 )}
               </button>
 
@@ -373,8 +373,8 @@ export function DashboardShell({
                     </div>
                   }
                   trigger={
-                    <div className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-sakura-primary/12 bg-white/85 px-2.5 py-1.5 hover:border-sakura-primary/25">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sakura-lavender text-xs font-bold text-sakura-deep">
+                    <div className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-sakura-primary/12 bg-white/85 px-1.5 py-1 hover:border-sakura-primary/25 sm:gap-2.5 sm:px-2.5 sm:py-1.5">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-sakura-lavender text-[11px] font-bold text-sakura-deep sm:h-7 sm:w-7 sm:text-xs">
                         {initials || 'SP'}
                       </span>
                       <div className="hidden text-left md:block">
@@ -389,8 +389,8 @@ export function DashboardShell({
                   }
                 />
               ) : (
-                <div className="flex items-center gap-2.5 rounded-xl border border-sakura-primary/12 bg-white/85 px-2.5 py-1.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sakura-lavender text-xs font-bold text-sakura-deep">
+                <div className="flex shrink-0 items-center gap-2 rounded-xl border border-sakura-primary/12 bg-white/85 px-1.5 py-1 sm:gap-2.5 sm:px-2.5 sm:py-1.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-sakura-lavender text-[11px] font-bold text-sakura-deep sm:h-7 sm:w-7 sm:text-xs">
                     {initials || 'SP'}
                   </span>
                   <div className="hidden text-left md:block">
@@ -407,20 +407,22 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
           <motion.div
             key={`hdr-${activeHref}`}
             initial={prefersReducedMotion ? false : { opacity: 0, y: 34 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.88, ease: [0.16, 1, 0.3, 1] }}
-            className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+            className="mb-6 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-center sm:gap-4"
           >
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-sakura-text sm:text-3xl">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight text-sakura-text sm:text-2xl lg:text-3xl">
                 {pageTitle}
               </h1>
               {pageSubtitle && (
-                <p className="mt-1 text-sm text-sakura-muted">{pageSubtitle}</p>
+                <p className="mt-1 text-xs leading-relaxed text-sakura-muted sm:text-sm">
+                  {pageSubtitle}
+                </p>
               )}
             </div>
             {headerActions && (

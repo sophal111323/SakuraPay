@@ -36,8 +36,8 @@ export function QrCodeSvg({
   }
 
   return (
-    <div className="inline-flex flex-col items-center rounded-3xl border border-sakura-primary/15 bg-white p-4 shadow-soft">
-      <div className="mb-2.5 flex w-full items-center justify-between rounded-xl bg-sakura-pill px-3 py-1.5 text-white">
+    <div className="inline-flex max-w-full flex-col items-center rounded-2xl border border-sakura-primary/15 bg-white p-3 shadow-soft sm:rounded-3xl sm:p-4">
+      <div className="mb-2 flex w-full items-center justify-between gap-2 rounded-xl bg-sakura-pill px-2.5 py-1.5 text-white sm:mb-2.5 sm:px-3">
         <span className="text-[11px] font-bold tracking-wider uppercase">
           KHQR · SakuraPay
         </span>

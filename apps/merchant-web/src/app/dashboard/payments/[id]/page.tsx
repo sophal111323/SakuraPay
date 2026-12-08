@@ -167,9 +167,9 @@ export default function MerchantPaymentDetailsPage(): React.ReactElement {
                 <PaymentStatusBadge status={history.payment.status} />
               </div>
             </div>
-            <div className="space-y-1 text-xs">
+            <div className="min-w-0 space-y-1 text-xs">
               <p className="text-sakura-muted">{km ? 'លេខយោង (Reference ID)' : 'Reference ID'}</p>
-              <p className="font-mono font-semibold text-sakura-text">
+              <p className="break-all font-mono font-semibold text-sakura-text">
                 {history.payment.reference_id}
               </p>
               <p className="pt-2 text-sakura-muted">{km ? 'អ្នកផ្តល់សេវា' : 'Provider'}</p>
@@ -177,18 +177,18 @@ export default function MerchantPaymentDetailsPage(): React.ReactElement {
                 {history.payment.provider}
               </p>
             </div>
-            <div className="space-y-1 text-xs">
+            <div className="min-w-0 space-y-1 text-xs">
               <p className="text-sakura-muted">{km ? 'ការផ្ទៀងផ្ទាត់ និងការតាមដាន' : 'Verification & Monitor'}</p>
-              <p className="font-mono font-semibold text-sakura-deep">
+              <p className="break-words font-mono font-semibold text-sakura-deep">
                 {monitoring?.verification_status ?? 'UNVERIFIED'} ·{' '}
                 {monitoring?.monitoring_status ?? 'NONE'}
               </p>
               <p className="pt-2 text-sakura-muted">{km ? 'លេខ ABA Tran ID' : 'ABA Tran ID'}</p>
-              <p className="font-mono font-medium text-sakura-text">
+              <p className="break-all font-mono font-medium text-sakura-text">
                 {monitoring?.aba_tran_id ?? '—'}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end">
               {history.payment.status === 'PENDING' && (
                 <>
                   <Link
@@ -221,7 +221,7 @@ export default function MerchantPaymentDetailsPage(): React.ReactElement {
               {history.events.map((ev) => (
                 <div
                   key={ev.id}
-                  className="flex items-center justify-between rounded-2xl bg-sakura-soft/60 px-3.5 py-2.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-sakura-soft/60 px-3.5 py-2.5 text-xs"
                 >
                   <span className="font-mono font-semibold text-sakura-deep">
                     {ev.eventType}
@@ -245,7 +245,7 @@ export default function MerchantPaymentDetailsPage(): React.ReactElement {
                 verifications.map((v) => (
                   <div
                     key={v.id}
-                    className="flex items-center justify-between rounded-2xl border border-sakura-primary/10 px-3.5 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sakura-primary/10 px-3.5 py-2.5 text-xs"
                   >
                     <div>
                       <p className="font-semibold text-sakura-text">{v.outcome}</p>

@@ -9,9 +9,9 @@ export interface GlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const PADDING_MAP = {
   none: 'p-0',
-  sm: 'p-4',
-  md: 'p-6',
-  lg: 'p-8',
+  sm: 'p-3.5 sm:p-4',
+  md: 'p-4 sm:p-6',
+  lg: 'p-5 sm:p-6 lg:p-8',
 } as const;
 
 const TINT_MAP = {
@@ -184,19 +184,19 @@ export function BentoCard({
       interactive={interactive}
       padding="md"
       className={cn(
-        'flex flex-col justify-between gap-5',
+        'flex min-w-0 flex-col justify-between gap-4 sm:gap-5',
         BENTO_SPAN_CLASSES[colSpan],
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           {icon && (
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-sakura-lavender/80 text-sakura-deep">
               {icon}
             </span>
           )}
-          <div>
+          <div className="min-w-0 flex-1">
             {eyebrow && (
               <p className="text-[11px] font-semibold uppercase tracking-wider text-sakura-primary">
                 {eyebrow}

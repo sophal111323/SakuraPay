@@ -60,7 +60,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
@@ -97,20 +97,20 @@ export function Modal({
               ease: 'easeOut',
             }}
             className={cn(
-              'relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-3xl border border-sakura-primary/15 bg-white/92 p-6 shadow-modal backdrop-blur-xl sm:p-7',
+              'relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-sakura-primary/15 bg-white/95 p-4 shadow-modal backdrop-blur-xl sm:rounded-3xl sm:p-7',
               MODAL_SIZE_CLASSES[size],
             )}
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
+              <div className="min-w-0 flex-1 space-y-1">
                 <h2
                   id={titleId}
-                  className="text-lg font-semibold tracking-tight text-sakura-text"
+                  className="break-words text-base font-semibold tracking-tight text-sakura-text sm:text-lg"
                 >
                   {title}
                 </h2>
                 {description && (
-                  <p id={descId} className="text-sm text-sakura-muted">
+                  <p id={descId} className="break-words text-xs text-sakura-muted sm:text-sm">
                     {description}
                   </p>
                 )}
@@ -119,7 +119,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-sakura-muted transition-colors hover:bg-sakura-soft hover:text-sakura-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-primary/30"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sakura-muted transition-colors hover:bg-sakura-soft hover:text-sakura-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-primary/30"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

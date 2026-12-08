@@ -68,8 +68,8 @@ export default function AdminSystemHealthPage(): React.ReactElement {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <GlassCard padding="lg" className="space-y-3">
-              <div className="flex items-center justify-between">
+            <GlassCard padding="lg" className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold">
                   {km ? 'ជួរផ្ទៀងផ្ទាត់ និងផុតកំណត់' : 'Verification & Expiry Queues'}
                 </h2>
@@ -83,8 +83,8 @@ export default function AdminSystemHealthPage(): React.ReactElement {
               </pre>
             </GlassCard>
 
-            <GlassCard padding="lg" className="space-y-3">
-              <div className="flex items-center justify-between">
+            <GlassCard padding="lg" className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold">
                   {km ? 'ជួរផ្ញើ Webhook & DLQ' : 'Webhook Delivery & DLQ Queues'}
                 </h2>

@@ -8,13 +8,13 @@ export default function PublicDocsPage(): React.ReactElement {
   const { km } = useSakuraLang();
   return (
     <PublicSiteShell>
-      <PageTransition className="mx-auto max-w-5xl space-y-8 px-4 py-14 sm:px-6 lg:px-8">
+      <PageTransition className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:space-y-8 sm:px-6 sm:py-14 lg:px-8">
         <div>
           <StatusBadge
             label={km ? 'ឯកសារ Developer · v1' : 'Developer Reference · v1'}
             tone="purple"
           />
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-sakura-text">
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-sakura-text sm:text-3xl">
             {km ? 'មគ្គុទ្ទេសក៍ SakuraPay REST API & Webhook' : 'SakuraPay REST API & Webhook Guide'}
           </h1>
           <p className="mt-2 text-sm text-sakura-muted">

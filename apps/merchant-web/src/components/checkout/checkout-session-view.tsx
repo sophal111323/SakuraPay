@@ -278,12 +278,13 @@ export function CheckoutSessionCard({
                       )}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-2.5">
                     {safeAbaDeeplink && (
-                      <a href={safeAbaDeeplink} rel="noopener noreferrer">
+                      <a href={safeAbaDeeplink} rel="noopener noreferrer" className="w-full sm:w-auto">
                         <Button
                           variant="primary"
                           size="sm"
+                          className="w-full sm:w-auto"
                           leftIcon={<Smartphone className="h-3.5 w-3.5" aria-hidden="true" />}
                           rightIcon={<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
                         >
@@ -295,6 +296,7 @@ export function CheckoutSessionCard({
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="w-full sm:w-auto"
                         leftIcon={<Copy className="h-3.5 w-3.5" aria-hidden="true" />}
                         onClick={() =>
                           onCopyText('QR Payload', session.qr_string ?? '')
@@ -322,8 +324,8 @@ export function CheckoutSessionCard({
                     </p>
                   </div>
 
-                  <ol className="space-y-2.5 rounded-2xl border border-sakura-primary/12 bg-sakura-soft/60 p-4 text-xs text-sakura-text">
-                    <li className="flex items-center justify-between gap-2">
+                  <ol className="space-y-2.5 rounded-2xl border border-sakura-primary/12 bg-sakura-soft/60 p-3.5 text-xs text-sakura-text sm:p-4">
+                    <li className="flex flex-wrap items-center justify-between gap-2">
                       <span>
                         {km ? '១. បញ្ចូលចំនួនទឹកប្រាក់ត្រឹមត្រូវ៖ ' : '1. Enter exact amount: '}
                         <strong>
@@ -342,8 +344,8 @@ export function CheckoutSessionCard({
                         </Button>
                       )}
                     </li>
-                    <li className="flex items-center justify-between gap-2">
-                      <span>
+                    <li className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0 break-all">
                         {km ? '២. ដាក់លេខយោង/កំណត់សម្គាល់៖ ' : '2. Include remark/reference: '}
                         <strong className="font-mono">
                           {session.reference_id}
@@ -423,6 +425,7 @@ export function CheckoutSessionCard({
                   <Button
                     variant="secondary"
                     size="sm"
+                    className="w-full sm:w-auto"
                     isLoading={isRefreshing}
                     leftIcon={
                       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -788,17 +791,17 @@ export function HostedCheckoutPageContainer({
   );
 
   return (
-    <div className="min-h-screen bg-sakura-bg bg-sakura-ambient px-4 py-8 sm:px-6 lg:py-12">
-      <header className="mx-auto mb-8 flex max-w-4xl items-center justify-between">
-        <Link href="/">
+    <div className="min-h-screen bg-sakura-bg bg-sakura-ambient px-4 py-5 sm:px-6 sm:py-8 lg:py-12">
+      <header className="mx-auto mb-6 flex max-w-4xl flex-wrap items-center justify-between gap-3 sm:mb-8">
+        <Link href="/" className="min-w-0 shrink-0">
           <SakuraBrandMark
             subtitle={km ? 'ទំព័រទូទាត់សុវត្ថិភាព' : 'Hosted Checkout'}
             badgeText={km ? 'សុវត្ថិភាព' : 'SECURE'}
           />
         </Link>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {liveConnected && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sakura-primary/20 bg-white/80 px-3 py-1 text-[11px] font-semibold text-sakura-deep shadow-sm backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sakura-primary/20 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-sakura-deep shadow-sm backdrop-blur-md sm:px-3">
               <span className="h-2 w-2 animate-pulse rounded-full bg-sakura-success" />
               {lang === 'km' ? 'តាមដានផ្ទាល់' : 'Live Sync'}
             </span>
@@ -806,11 +809,11 @@ export function HostedCheckoutPageContainer({
           <button
             type="button"
             onClick={toggleLang}
-            className="rounded-full border border-sakura-primary/20 bg-white/85 px-3 py-1 text-[11px] font-semibold text-sakura-deep shadow-sm transition hover:bg-sakura-lavender/60"
+            className="rounded-full border border-sakura-primary/20 bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-sakura-deep shadow-sm transition hover:bg-sakura-lavender/60 sm:px-3"
           >
             {lang === 'km' ? 'ខ្មែរ / EN' : 'EN / ខ្មែរ'}
           </button>
-          <span className="font-mono text-xs text-sakura-muted">{paymentId}</span>
+          <span className="hidden font-mono text-xs text-sakura-muted sm:inline">{paymentId}</span>
         </div>
       </header>
 

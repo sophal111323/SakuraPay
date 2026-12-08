@@ -126,7 +126,7 @@ export default function AdminMerchantDetailsPage(): React.ReactElement {
                 {detail.contactEmail} · {km ? 'រូបិយប័ណ្ណ៖' : 'Currency:'} {detail.defaultCurrency}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <MerchantStatusBadge status={detail.status} />
               <Button size="sm" variant="primary" onClick={() => void changeState('ACTIVE')}>
                 {km ? 'អនុម័ត (ACTIVE)' : 'Approve ACTIVE'}
@@ -141,7 +141,7 @@ export default function AdminMerchantDetailsPage(): React.ReactElement {
           </GlassCard>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <GlassCard padding="md" className="space-y-2.5">
+            <GlassCard padding="md" className="min-w-0 space-y-2.5">
               <h3 className="text-sm font-semibold">
                 {km ? `អ្នកផ្តល់សេវាទូទាត់ (${detail.paymentSettings.length})` : `Payment Providers (${detail.paymentSettings.length})`}
               </h3>
@@ -165,7 +165,7 @@ export default function AdminMerchantDetailsPage(): React.ReactElement {
               ))}
             </GlassCard>
 
-            <GlassCard padding="md" className="space-y-2.5">
+            <GlassCard padding="md" className="min-w-0 space-y-2.5">
               <h3 className="text-sm font-semibold">
                 {km ? `សោ API បិទបាំង (${detail.apiKeys.length})` : `Masked API Keys (${detail.apiKeys.length})`}
               </h3>
@@ -180,7 +180,7 @@ export default function AdminMerchantDetailsPage(): React.ReactElement {
               ))}
             </GlassCard>
 
-            <GlassCard padding="md" className="space-y-2.5">
+            <GlassCard padding="md" className="min-w-0 space-y-2.5">
               <h3 className="text-sm font-semibold">
                 {km ? `តំណភ្ជាប់ Webhook (${detail.webhookEndpoints.length})` : `Webhook Endpoints (${detail.webhookEndpoints.length})`}
               </h3>

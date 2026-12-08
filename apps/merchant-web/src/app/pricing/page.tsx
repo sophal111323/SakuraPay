@@ -72,8 +72,8 @@ export default function PricingPage(): React.ReactElement {
 
   return (
     <PublicSiteShell>
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <PageTransition className="space-y-12">
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+        <PageTransition className="space-y-9 sm:space-y-12">
           <div className="sakura-stagger mx-auto max-w-2xl text-center">
             <StatusBadge
               label={km ? 'តម្លៃសេវាកម្មតម្លាភាព' : 'Transparent Gateway Pricing'}
@@ -112,7 +112,7 @@ export default function PricingPage(): React.ReactElement {
               className="flex flex-col justify-between gap-6"
             >
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="text-lg font-semibold text-sakura-text">
                     {tier.name}
                   </h2>

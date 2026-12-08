@@ -239,11 +239,11 @@ function OverviewInner(): React.ReactElement {
           icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
         >
           <div className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between rounded-2xl bg-white/85 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/85 px-3.5 py-2.5">
               <span className="text-sakura-muted">{km ? 'ស្ថានភាពគណនី' : 'Workspace Status'}</span>
               <MerchantStatusBadge status={merchant.status} />
             </div>
-            <div className="flex items-center justify-between rounded-2xl bg-white/85 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/85 px-3.5 py-2.5">
               <span className="text-sakura-muted">{km ? 'រូបិយប័ណ្ណលំនាំដើម' : 'Default Currency'}</span>
               <StatusBadge label={merchant.defaultCurrency} tone="purple" showDot={false} />
             </div>
@@ -257,14 +257,14 @@ function OverviewInner(): React.ReactElement {
           icon={<Webhook className="h-4 w-4" aria-hidden="true" />}
         >
           <div className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between rounded-2xl border border-sakura-primary/10 bg-sakura-soft/60 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sakura-primary/10 bg-sakura-soft/60 px-3.5 py-2.5">
               <span className="flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5 text-sakura-primary" />
+                <KeyRound className="h-3.5 w-3.5 shrink-0 text-sakura-primary" />
                 <span>{km ? `សោ API សកម្ម (${environment})` : `Active ${environment} API Keys`}</span>
               </span>
               <span className="font-semibold">{kpis.activeApiKeysCount}</span>
             </div>
-            <div className="flex items-center justify-between rounded-2xl border border-sakura-primary/10 bg-sakura-soft/60 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sakura-primary/10 bg-sakura-soft/60 px-3.5 py-2.5">
               <span>{km ? 'ចំណុចទទួល Webhook' : 'Webhook Endpoints'}</span>
               <StatusBadge
                 label={km ? `${kpis.activeWebhooksCount} សកម្ម · ${kpis.retryingWebhooksCount} កំពុងព្យាយាមម្តងទៀត` : `${kpis.activeWebhooksCount} Active · ${kpis.retryingWebhooksCount} Retrying`}
@@ -301,7 +301,7 @@ function OverviewInner(): React.ReactElement {
       </BentoGrid>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-sakura-text">
             {km ? 'ប្រតិបត្តិការថ្មីៗ' : 'Recent Transactions'}
           </h2>
