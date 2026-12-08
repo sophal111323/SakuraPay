@@ -1,6 +1,6 @@
 # SakuraPay Developer System Test (`test/`)
 
-Folder នេះដើរតួជា **កម្មវិធីរបស់ Developer ខាងក្រៅ** ដែលហៅ API ទៅកាន់ SakuraPay (`http://localhost:4000/api/v1`) និងទទួល Webhooks។
+Folder នេះដើរតួជា **កម្មវិធីរបស់ Developer ខាងក្រៅ** ដែលហៅ API ទៅកាន់ SakuraPay (`https://api.sakurapay.site/api/v1`) និងទទួល Webhooks (ព្រមទាំងវាស់ល្បឿន API call ជា `ms` លើ UI)។
 
 ## ១. បើក Developer Test Web UI (Port `5050`)
 ```bash

@@ -15,6 +15,7 @@ import {
   Req,
   UseGuards,
   Injectable,
+  Optional,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -27,6 +28,7 @@ import {
 import {
   AuditActorType,
   GatewayEnvironment,
+  LinkFormatType,
   MerchantRole,
   MerchantStatus,
 } from '@prisma/client';
@@ -61,6 +63,8 @@ import {
   type AbaStaticLinkConfig,
   AbaStaticLinkProvider,
 } from '../providers/aba-static-link.provider';
+import { MonitoringModule } from '../monitoring/monitoring.module';
+import { MonitoringQueueService } from '../monitoring/monitoring-queue.service';
 import { ProvidersModule } from '../providers/providers.module';
 import { WebhooksModule } from '../webhooks/webhooks.module';
 import { WebhooksService } from '../webhooks/webhooks.service';
@@ -146,6 +150,7 @@ export class ApiKeysService {
     private readonly abaStaticProvider: AbaStaticLinkProvider,
     private readonly webhooksService: WebhooksService,
     private readonly auditService: AuditService,
+    @Optional() private readonly monitoringQueue?: MonitoringQueueService,
   ) {}
 
   async createKey(
@@ -331,6 +336,16 @@ export class ApiKeysService {
         return { created: record, createdWebhook: endpointRecord };
       },
     );
+
+    if (
+      rawAbaLink &&
+      abaLinkFormat === LinkFormatType.PAYWAY_STATIC_LINK &&
+      this.monitoringQueue
+    ) {
+      void this.monitoringQueue
+        .enqueuePrewarmAbaLink(rawAbaLink)
+        .catch(() => undefined);
+    }
 
     // Full plainTextKey and optional webhook signingSecret are returned ONLY ONCE here
     return {
@@ -650,7 +665,7 @@ export class ApiKeysController {
 }
 
 @Module({
-  imports: [AuthModule, ProvidersModule, WebhooksModule],
+  imports: [AuthModule, ProvidersModule, WebhooksModule, MonitoringModule],
   controllers: [ApiKeysController],
   providers: [ApiKeysService],
   exports: [ApiKeysService],

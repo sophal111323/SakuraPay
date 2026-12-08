@@ -27,20 +27,22 @@ function loadTestEnv() {
 }
 loadTestEnv();
 
-const API_BASE = (process.env.SAKURAPAY_API_BASE ?? 'http://localhost:4000/api/v1').replace(/\/$/, '');
+const API_BASE = (process.env.SAKURAPAY_API_BASE ?? 'https://api.sakurapay.site/api/v1').replace(/\/$/, '');
 const EXISTING_API_KEY = process.env.SAKURAPAY_API_KEY?.trim();
 const ABA_LINK_URL = process.env.SAKURAPAY_TEST_ABA_LINK?.trim();
 
 async function requestJson(path, options = {}) {
+  const startedAt = performance.now();
   const res = await fetch(`${API_BASE}${path}`, options);
   const text = await res.text();
+  const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
   let body;
   try {
     body = JSON.parse(text);
   } catch {
     body = { raw: text };
   }
-  return { ok: res.ok, status: res.status, body };
+  return { ok: res.ok, status: res.status, body, durationMs };
 }
 
 async function provisionDeveloperKey() {
@@ -59,14 +61,7 @@ async function provisionDeveloperKey() {
   assert.equal(reg.status, 201, `Register failed: ${JSON.stringify(reg.body)}`);
   const jwt = reg.body.data.tokens.accessToken;
 
-  if (ABA_LINK_URL) {
-    const aba = await requestJson('/merchant/aba-settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
-      body: JSON.stringify({ environment: 'TEST', merchantLinkUrl: ABA_LINK_URL }),
-    });
-    assert.equal(aba.status, 200, `ABA settings failed: ${JSON.stringify(aba.body)}`);
-  } else {
+  if (!ABA_LINK_URL) {
     const mock = await requestJson('/merchant/mock-provider', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
@@ -81,11 +76,21 @@ async function provisionDeveloperKey() {
   const keyRes = await requestJson('/api-keys', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
-    body: JSON.stringify({ name: `CLI Test Key ${suffix}`, environment: 'TEST' }),
+    body: JSON.stringify({
+      name: `CLI Test Key ${suffix}`,
+      environment: 'TEST',
+      ...(ABA_LINK_URL
+        ? { abaStaticLink: ABA_LINK_URL, displayName: `CLI Dev Store ${suffix}` }
+        : {}),
+    }),
   });
   assert.equal(keyRes.status, 201, `API key creation failed: ${JSON.stringify(keyRes.body)}`);
   console.log(`[1/5] Provisioned sandbox merchant (${email}) & API key (${keyRes.body.data.keyPrefix}...)`);
   return keyRes.body.data.plainTextKey;
+}
+
+function formatSpeed(ms) {
+  return `${ms} ms (${(ms / 1000).toFixed(2)} s)`;
 }
 
 async function main() {
@@ -94,7 +99,7 @@ async function main() {
   const health = await requestJson('/health/ready');
   assert.equal(health.status, 200, `Health check failed: ${JSON.stringify(health.body)}`);
   assert.equal(health.body.data.status, 'healthy');
-  console.log('[0/5] API Health Ready: healthy');
+  console.log(`[0/5] API Health Ready: healthy (${formatSpeed(health.durationMs)})`);
 
   const apiKey = EXISTING_API_KEY || (await provisionDeveloperKey());
   const refId = `DEV-CLI-${randomUUID().slice(0, 8)}`;
@@ -120,7 +125,7 @@ async function main() {
   const created = createRes.body.data;
   assert.ok(created.payment_id, 'payment_id should be present');
   assert.equal(created.status, 'PENDING');
-  console.log(`[2/5] Created Payment: ${created.payment_id} (status=${created.status}, provider=${created.provider})`);
+  console.log(`[2/5] Created Payment: ${created.payment_id} (status=${created.status}, provider=${created.provider}, speed=${formatSpeed(createRes.durationMs)})`);
 
   // 3. Idempotency replay
   const replayRes = await requestJson('/payments', {
@@ -140,7 +145,7 @@ async function main() {
   });
   assert.equal(replayRes.status, 201, 'Idempotency replay should return 201');
   assert.equal(replayRes.body.data.payment_id, created.payment_id, 'Replay must return exact same payment_id');
-  console.log(`[3/5] Idempotency Replay Verified: ${replayRes.body.data.payment_id}`);
+  console.log(`[3/5] Idempotency Replay Verified: ${replayRes.body.data.payment_id} (${formatSpeed(replayRes.durationMs)})`);
 
   // 4. Get Payment Status + Monitoring
   const getRes = await requestJson(`/payments/${created.payment_id}`, {

@@ -253,12 +253,10 @@ export class MerchantApiKeyOrSessionGuard implements CanActivate {
     }
 
     const nowMs = Date.now();
-    if (apiKeyRecord.lastUsedAt === null) {
-      await this.prisma.apiKey.update({
-        where: { id: apiKeyRecord.id },
-        data: { lastUsedAt: new Date(nowMs) },
-      });
-    } else if (nowMs - apiKeyRecord.lastUsedAt.getTime() > 60_000) {
+    if (
+      apiKeyRecord.lastUsedAt === null ||
+      nowMs - apiKeyRecord.lastUsedAt.getTime() > 60_000
+    ) {
       void this.prisma.apiKey
         .update({
           where: { id: apiKeyRecord.id },

@@ -6,6 +6,7 @@ import {
   BROWSER_MONITOR_JOB_NAMES,
   type CleanupBrowserSessionJobData,
   type DispatchPaymentWebhookJobData,
+  type PrewarmAbaLinkJobData,
   type ProcessAbaResponseJobData,
   type ReconcilePaymentJobData,
   type StartPaymentMonitorJobData,
@@ -132,6 +133,22 @@ export class MonitoringQueueService {
       removeOnFail: { count: 2000 },
     });
     return { enqueued: true, jobId };
+  }
+
+  async enqueuePrewarmAbaLink(linkUrl: string): Promise<void> {
+    const queue = this.redis.getQueue(SAKURAPAY_QUEUES.BROWSER_MONITORING);
+    if (!queue) return;
+    const hash = createHash('sha256').update(linkUrl).digest('hex').slice(0, 16);
+    await queue.add(
+      BROWSER_MONITOR_JOB_NAMES.PREWARM_ABA_LINK,
+      { linkUrl } satisfies PrewarmAbaLinkJobData,
+      {
+        jobId: `prewarm-${hash}`,
+        attempts: 1,
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
+    );
   }
 
   async moveToDeadLetter(params: {

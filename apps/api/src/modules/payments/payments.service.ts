@@ -268,26 +268,6 @@ export class PaymentsService {
 
       // Step 1: Persist initial CREATING payment + initial PaymentEvent inside ACID transaction
       const creatingPayment = await this.prisma.$transaction(async (tx) => {
-        const existingRef = await tx.payment.findUnique({
-          where: {
-            merchantId_environment_referenceId: {
-              merchantId: principal.merchantId,
-              environment,
-              referenceId: referenceId,
-            },
-          },
-        });
-
-        if (existingRef) {
-          throw new ConflictException({
-            success: false,
-            error: {
-              code: 'DUPLICATE_REFERENCE_ID',
-              message: `A payment with reference_id "${referenceId}" already exists in ${environment} mode`,
-            },
-          });
-        }
-
         const created = await tx.payment.create({
           data: {
             publicId,
@@ -371,39 +351,48 @@ export class PaymentsService {
       });
 
       const finalizedPayment = await this.prisma.$transaction(async (tx) => {
-        const updatedCount = await tx.payment.updateMany({
-          where: {
-            id: creatingPayment.id,
-            lockVersion: creatingPayment.lockVersion,
-          },
-          data: {
-            status: targetStatus,
-            providerReference: adapterOutcome.accepted
-              ? adapterOutcome.providerReference
-              : null,
-            browserSessionId: adapterOutcome.accepted
-              ? (browserSessionId ?? null)
-              : null,
-            verificationStatus:
-              adapterOutcome.accepted && browserSessionId
-                ? PaymentVerificationStatus.PENDING
-                : PaymentVerificationStatus.UNVERIFIED,
-            checkoutUrl: adapterOutcome.accepted
-              ? adapterOutcome.checkoutUrl
-              : null,
-            qrString: adapterOutcome.accepted ? adapterOutcome.qrString : null,
-            expiresAt: adapterOutcome.accepted ? sessionExpiresAt : null,
-            nextVerificationAt: adapterOutcome.accepted &&
-              resolvedProvider.providerType === PaymentProviderType.ABA_OFFICIAL_API
-              ? new Date() : null,
-            lockVersion: { increment: 1 },
-          },
-        });
-
-        if (updatedCount.count !== 1) {
-          throw new ConflictException(
-            'Concurrent modification detected while initializing payment session',
-          );
+        let payment: Payment;
+        try {
+          payment = await tx.payment.update({
+            where: {
+              id: creatingPayment.id,
+              lockVersion: creatingPayment.lockVersion,
+            },
+            data: {
+              status: targetStatus,
+              providerReference: adapterOutcome.accepted
+                ? adapterOutcome.providerReference
+                : null,
+              browserSessionId: adapterOutcome.accepted
+                ? (browserSessionId ?? null)
+                : null,
+              verificationStatus:
+                adapterOutcome.accepted && browserSessionId
+                  ? PaymentVerificationStatus.PENDING
+                  : PaymentVerificationStatus.UNVERIFIED,
+              checkoutUrl: adapterOutcome.accepted
+                ? adapterOutcome.checkoutUrl
+                : null,
+              qrString: adapterOutcome.accepted ? adapterOutcome.qrString : null,
+              expiresAt: adapterOutcome.accepted ? sessionExpiresAt : null,
+              nextVerificationAt:
+                adapterOutcome.accepted &&
+                resolvedProvider.providerType === PaymentProviderType.ABA_OFFICIAL_API
+                  ? new Date()
+                  : null,
+              lockVersion: { increment: 1 },
+            },
+          });
+        } catch (updateErr) {
+          if (
+            updateErr instanceof Prisma.PrismaClientKnownRequestError &&
+            updateErr.code === 'P2025'
+          ) {
+            throw new ConflictException(
+              'Concurrent modification detected while initializing payment session',
+            );
+          }
+          throw updateErr;
         }
 
         await tx.paymentAttempt.create({
@@ -494,9 +483,6 @@ export class PaymentsService {
           tx,
         );
 
-        const payment = await tx.payment.findUniqueOrThrow({
-          where: { id: creatingPayment.id },
-        });
         const serialized = {
           ...this.serializePayment(payment),
           ...(adapterOutcome.qrImage ? {

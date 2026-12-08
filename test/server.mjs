@@ -44,7 +44,7 @@ loadTestEnv();
 
 const PORT = Number(process.env.TEST_APP_PORT ?? 5050);
 const SAKURAPAY_API_BASE = (
-  process.env.SAKURAPAY_API_BASE ?? 'http://localhost:4000/api/v1'
+  process.env.SAKURAPAY_API_BASE ?? 'https://api.sakurapay.site/api/v1'
 ).replace(/\/$/, '');
 const CSRF_TOKEN = randomBytes(32).toString('hex');
 const SCRIPT_NONCE = randomBytes(16).toString('base64');
@@ -59,6 +59,8 @@ const state = {
     'https://link.payway.com.kh/ABAPAYiW5910137',
   payments: [],
   webhooks: [],
+  lastApiSpeed: null,
+  apiSpeedSamples: [],
 };
 
 const ALLOWED_ORIGINS = new Set([
@@ -116,16 +118,48 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data, null, 2));
 }
 
+function recordApiSpeed(action, durationMs, status, ok) {
+  const entry = {
+    action,
+    durationMs,
+    status,
+    ok,
+    measuredAt: new Date().toISOString(),
+  };
+  state.lastApiSpeed = entry;
+  state.apiSpeedSamples.unshift(durationMs);
+  if (state.apiSpeedSamples.length > 20) {
+    state.apiSpeedSamples.length = 20;
+  }
+  return entry;
+}
+
+function getApiSpeedSummary() {
+  const count = state.apiSpeedSamples.length;
+  const avgMs = count
+    ? Math.round(state.apiSpeedSamples.reduce((a, b) => a + b, 0) / count)
+    : null;
+  const minMs = count ? Math.min(...state.apiSpeedSamples) : null;
+  return {
+    last: state.lastApiSpeed,
+    avgMs,
+    minMs,
+    count,
+  };
+}
+
 async function callSakuraPay(path, options = {}) {
+  const startedAt = performance.now();
   const res = await fetch(`${SAKURAPAY_API_BASE}${path}`, options);
   const text = await res.text();
+  const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
   let body;
   try {
     body = JSON.parse(text);
   } catch {
     body = { raw: text };
   }
-  return { ok: res.ok, status: res.status, body };
+  return { ok: res.ok, status: res.status, body, durationMs };
 }
 
 const HTML_PAGE = `<!doctype html>
@@ -263,6 +297,19 @@ const HTML_PAGE = `<!doctype html>
     .badge.PAID { background: rgba(22, 163, 74, 0.14); color: #15803d; }
     .badge.FAILED { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
     .badge.EXPIRED { background: rgba(100, 116, 139, 0.15); color: #475569; }
+    .badge.speed-fast { background: rgba(16, 185, 129, 0.14); color: #047857; }
+    .badge.speed-med { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    .badge.speed-slow { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
+    .speed-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+      margin-bottom: 12px;
+    }
+    .speed-box {
+      padding: 10px 12px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72); border: 1px solid var(--border);
+    }
+    .speed-val { font-size: 15px; font-weight: 700; color: var(--deep); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+    @media (max-width: 640px) { .speed-grid { grid-template-columns: 1fr; } }
 
     .qr-card {
       margin-top: 14px; padding: 16px; border-radius: 20px; text-align: center;
@@ -296,9 +343,14 @@ const HTML_PAGE = `<!doctype html>
           <div class="sub">ប្រព័ន្ធតភ្ជាប់ API &amp; Webhook ពេលវេលាពិត (<code>${escapeHtml(SAKURAPAY_API_BASE)}</code>)</div>
         </div>
       </div>
-      <div class="live-pill">
-        <span id="liveDot" class="dot"></span>
-        <span id="liveText">កំពុងរង់ចាំការតភ្ជាប់</span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="live-pill" id="apiSpeedPill">
+          <span>⚡ ល្បឿន API: <b id="headerSpeedVal">-- ms (-- s)</b></span>
+        </div>
+        <div class="live-pill">
+          <span id="liveDot" class="dot"></span>
+          <span id="liveText">កំពុងរង់ចាំការតភ្ជាប់</span>
+        </div>
       </div>
     </header>
 
@@ -353,6 +405,20 @@ const HTML_PAGE = `<!doctype html>
       <section class="card col-7">
         <div class="eyebrow">ជំហានទី ៣ · តាមដានពេលវេលាពិត (Real-Time SSE)</div>
         <h2>លទ្ធផលការបង់ប្រាក់ និងការត្រួតពិនិត្យផ្ទាល់</h2>
+        <div class="speed-grid">
+          <div class="speed-box">
+            <div class="muted">⚡ ល្បឿនហៅ API ចុងក្រោយ</div>
+            <div class="speed-val" id="speedLast">-- ms (-- s)</div>
+          </div>
+          <div class="speed-box">
+            <div class="muted">មធ្យម / លឿនបំផុត</div>
+            <div class="speed-val" id="speedAvg">-- ms (-- s)</div>
+          </div>
+          <div class="speed-box">
+            <div class="muted">សកម្មភាពចុងក្រោយ</div>
+            <div class="speed-val" id="speedAction" style="font-size:12px;">មិនទាន់ហៅ API</div>
+          </div>
+        </div>
         <div id="latestResult" class="status-banner">
           <span class="muted">សូមបង្កើតការបង់ប្រាក់នៅខាងឆ្វេង ដើម្បីចាប់ផ្តើមតាមដានពេលវេលាពិត។</span>
         </div>
@@ -380,6 +446,7 @@ const HTML_PAGE = `<!doctype html>
     const refInput = document.getElementById('referenceId');
     refInput.value = 'DEV-ORD-' + Date.now();
     let activeSse = null;
+    const paymentSpeedMap = new Map();
 
     const STATUS_KM = {
       PENDING: 'កំពុងរង់ចាំ',
@@ -426,6 +493,37 @@ const HTML_PAGE = `<!doctype html>
       document.getElementById('liveText').textContent = text;
     }
 
+    function formatMsAndSec(ms) {
+      if (typeof ms !== 'number' || !Number.isFinite(ms)) return '-- ms (-- s)';
+      return ms + ' ms (' + (ms / 1000).toFixed(2) + ' s)';
+    }
+
+    function speedBadgeClass(ms) {
+      if (typeof ms !== 'number') return 'badge';
+      if (ms < 500) return 'badge speed-fast';
+      if (ms < 2000) return 'badge speed-med';
+      return 'badge speed-slow';
+    }
+
+    function renderSpeedStats(speed) {
+      const headerEl = document.getElementById('headerSpeedVal');
+      const lastEl = document.getElementById('speedLast');
+      const avgEl = document.getElementById('speedAvg');
+      const actionEl = document.getElementById('speedAction');
+      if (!speed || !speed.last) {
+        headerEl.textContent = '-- ms (-- s)';
+        lastEl.textContent = '-- ms (-- s)';
+        avgEl.textContent = '-- ms (-- s)';
+        actionEl.textContent = 'មិនទាន់ហៅ API';
+        return;
+      }
+      headerEl.textContent = formatMsAndSec(speed.last.durationMs);
+      lastEl.textContent = formatMsAndSec(speed.last.durationMs) + ' [' + speed.last.status + ']';
+      avgEl.textContent =
+        formatMsAndSec(speed.avgMs) + ' · Min ' + formatMsAndSec(speed.minMs) + ' (' + speed.count + ')';
+      actionEl.textContent = speed.last.action;
+    }
+
     async function loadState() {
       const r = await fetch('/api/state', {
         headers: { 'X-Test-Csrf-Token': CSRF_TOKEN }
@@ -436,6 +534,7 @@ const HTML_PAGE = `<!doctype html>
       if (data.apiKeyMasked && !apiKeyInput.value) {
         apiKeyInput.placeholder = 'Configured (' + data.apiKeyMasked + ')';
       }
+      renderSpeedStats(data.apiSpeed);
       renderHistory(data.payments || []);
       renderWebhooks(data.webhooks || []);
     }
@@ -443,6 +542,7 @@ const HTML_PAGE = `<!doctype html>
     async function autoSetup(provider) {
       const st = document.getElementById('setupStatus');
       st.textContent = 'កំពុងបង្កើតគណនី Sandbox និង API Key (' + provider + ')...';
+      const t0 = performance.now();
       const r = await fetch('/api/auto-setup', {
         method: 'POST',
         headers: {
@@ -455,13 +555,16 @@ const HTML_PAGE = `<!doctype html>
         }),
       });
       const data = await r.json();
+      const uiMs = Math.max(1, Math.round(performance.now() - t0));
       document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+      if (data.apiSpeed) renderSpeedStats(data.apiSpeed);
       if (data.ok) {
         document.getElementById('apiKey').value = '';
         document.getElementById('apiKey').placeholder = 'Configured (' + (data.apiKeyMasked || 'sk_test_••••') + ')';
-        st.textContent = 'រួចរាល់ · Merchant: ' + data.email + ' (' + provider + ')';
+        st.textContent =
+          'រួចរាល់ · Merchant: ' + data.email + ' (' + provider + ') · ⚡ ' + formatMsAndSec(data.durationMs ?? uiMs);
       } else {
-        st.textContent = 'បរាជ័យ: ' + (data.error || 'មានបញ្ហាមិនស្គាល់');
+        st.textContent = 'បរាជ័យ: ' + (typeof data.error === 'string' ? data.error : JSON.stringify(data.error || 'មានបញ្ហាមិនស្គាល់'));
       }
     }
 
@@ -470,6 +573,7 @@ const HTML_PAGE = `<!doctype html>
       const referenceId = document.getElementById('referenceId').value.trim() || ('DEV-ORD-' + Date.now());
       const latestResult = document.getElementById('latestResult');
       latestResult.replaceChildren(el('span', { className: 'muted' }, 'កំពុងបង្កើតការបង់ប្រាក់...'));
+      const t0 = performance.now();
       const r = await fetch('/api/create-payment', {
         method: 'POST',
         headers: {
@@ -486,14 +590,24 @@ const HTML_PAGE = `<!doctype html>
         }),
       });
       const res = await r.json();
+      const clientMs = Math.max(1, Math.round(performance.now() - t0));
       document.getElementById('rawJson').textContent = JSON.stringify(res, null, 2);
       document.getElementById('referenceId').value = 'DEV-ORD-' + Date.now();
       await loadState();
       if (res.ok && res.payment?.payment_id) {
-        renderPaymentBox(res.payment, null);
+        const speedMs = res.durationMs ?? clientMs;
+        paymentSpeedMap.set(res.payment.payment_id, speedMs);
+        renderPaymentBox(
+          { ...res.payment, api_speed_ms: speedMs },
+          null,
+        );
         connectRealtimeStream(res.payment.payment_id);
       } else {
-        latestResult.replaceChildren(el('span', { className: 'badge FAILED' }, 'កំហុស ' + String(res.status || res.error || 400)));
+        const errMs = res.durationMs ?? clientMs;
+        const errRow = el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;' });
+        errRow.appendChild(el('span', { className: 'badge FAILED' }, 'កំហុស ' + String(res.status || res.error || 400)));
+        errRow.appendChild(el('span', { className: speedBadgeClass(errMs) }, '⚡ ' + formatMsAndSec(errMs)));
+        latestResult.replaceChildren(errRow);
       }
     }
 
@@ -542,11 +656,20 @@ const HTML_PAGE = `<!doctype html>
       const deeplink = p.status === 'PENDING' ? safeAbaDeeplink(p.abapay_deeplink) : '';
       const latestResult = document.getElementById('latestResult');
 
+      if (typeof p.api_speed_ms === 'number') {
+        paymentSpeedMap.set(p.payment_id, p.api_speed_ms);
+      }
+      const resolvedSpeedMs =
+        typeof p.api_speed_ms === 'number'
+          ? p.api_speed_ms
+          : paymentSpeedMap.get(p.payment_id);
       const infoCol = el('div');
-      const headerRow = el('div');
+      const headerRow = el('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;' });
       headerRow.appendChild(el('strong', { style: 'font-size:15px;' }, p.payment_id));
-      headerRow.appendChild(document.createTextNode(' '));
       headerRow.appendChild(el('span', { className: 'badge ' + String(p.status || '').replace(/[^A-Z_]/g, '') }, STATUS_KM[p.status] || p.status));
+      if (typeof resolvedSpeedMs === 'number') {
+        headerRow.appendChild(el('span', { className: speedBadgeClass(resolvedSpeedMs) }, '⚡ ' + formatMsAndSec(resolvedSpeedMs)));
+      }
       infoCol.appendChild(headerRow);
       infoCol.appendChild(
         el(
@@ -623,9 +746,15 @@ const HTML_PAGE = `<!doctype html>
       }
       const nodes = items.slice(0, 8).map((p) => {
         const item = el('div', { className: 'item' });
-        const top = el('div', { style: 'display:flex;justify-content:space-between;align-items:center;' });
+        const top = el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px;' });
         top.appendChild(el('b', null, p.payment_id));
-        top.appendChild(el('span', { className: 'badge ' + String(p.status || '').replace(/[^A-Z_]/g, '') }, STATUS_KM[p.status] || p.status));
+        const badges = el('div', { style: 'display:flex;align-items:center;gap:6px;' });
+        if (typeof p.api_speed_ms === 'number') {
+          paymentSpeedMap.set(p.payment_id, p.api_speed_ms);
+          badges.appendChild(el('span', { className: speedBadgeClass(p.api_speed_ms) }, '⚡ ' + formatMsAndSec(p.api_speed_ms)));
+        }
+        badges.appendChild(el('span', { className: 'badge ' + String(p.status || '').replace(/[^A-Z_]/g, '') }, STATUS_KM[p.status] || p.status));
+        top.appendChild(badges);
         item.appendChild(top);
         item.appendChild(
           el('div', { className: 'muted', style: 'margin-top:3px;' }, (p.reference_id || '') + ' · ' + (p.amount_decimal || '') + ' ' + (p.currency || '') + ' (' + (p.provider || '') + ')'),
@@ -720,6 +849,7 @@ const server = createServer(async (req, res) => {
       hasApiKey: Boolean(state.apiKey),
       apiKeyMasked: maskApiKey(state.apiKey),
       hasWebhookSecret: Boolean(state.webhookSecret),
+      apiSpeed: getApiSpeedSummary(),
       payments: state.payments,
       webhooks: state.webhooks,
     });
@@ -813,7 +943,8 @@ const server = createServer(async (req, res) => {
         }),
       });
       if (!reg.ok) {
-        return sendJson(res, 400, { ok: false, error: reg.body });
+        recordApiSpeed('Auto Setup (Register)', reg.durationMs, reg.status, false);
+        return sendJson(res, 400, { ok: false, error: reg.body, durationMs: reg.durationMs, apiSpeed: getApiSpeedSummary() });
       }
       const token = reg.body.data.tokens.accessToken;
 
@@ -830,7 +961,8 @@ const server = createServer(async (req, res) => {
           }),
         });
         if (!mockRes.ok) {
-          return sendJson(res, 400, { ok: false, error: mockRes.body });
+          recordApiSpeed('Auto Setup (Mock)', mockRes.durationMs, mockRes.status, false);
+          return sendJson(res, 400, { ok: false, error: mockRes.body, durationMs: mockRes.durationMs, apiSpeed: getApiSpeedSummary() });
         }
       }
 
@@ -852,10 +984,13 @@ const server = createServer(async (req, res) => {
         }),
       });
       if (!keyRes.ok) {
-        return sendJson(res, 400, { ok: false, error: keyRes.body });
+        recordApiSpeed('Auto Setup (API Key)', keyRes.durationMs, keyRes.status, false);
+        return sendJson(res, 400, { ok: false, error: keyRes.body, durationMs: keyRes.durationMs, apiSpeed: getApiSpeedSummary() });
       }
 
       state.apiKey = keyRes.body.data.plainTextKey;
+      const totalSetupMs = reg.durationMs + keyRes.durationMs;
+      recordApiSpeed(`Auto Setup (${json.provider || 'ABA'})`, keyRes.durationMs, keyRes.status, true);
 
       const whRes = await callSakuraPay('/webhooks', {
         method: 'POST',
@@ -886,6 +1021,8 @@ const server = createServer(async (req, res) => {
         ok: true,
         email,
         apiKeyMasked: maskApiKey(state.apiKey),
+        durationMs: totalSetupMs,
+        apiSpeed: getApiSpeedSummary(),
         webhookRegistered: Boolean(whRes.ok),
         webhookInfo: whRes.body,
       });
@@ -909,6 +1046,9 @@ const server = createServer(async (req, res) => {
     }
     if (providedKey) state.apiKey = providedKey;
 
+    const useReturnUrl =
+      SAKURAPAY_API_BASE.startsWith('http://') && !apiKey.startsWith('sk_live_');
+
     const payload = {
       amount: Number.isFinite(Number(json.amount))
         ? Number(json.amount)
@@ -916,7 +1056,7 @@ const server = createServer(async (req, res) => {
       currency: json.currency || 'USD',
       reference_id: json.reference_id || `DEV-ORD-${Date.now()}`,
       description: json.description || 'Developer Test Payment',
-      ...(apiKey.startsWith('sk_live_') ? {} : { return_url: `http://localhost:${PORT}/` }),
+      ...(useReturnUrl ? { return_url: `http://localhost:${PORT}/` } : {}),
       ...(json.checkout_mode ? { checkout_mode: json.checkout_mode } : {}),
     };
 
@@ -929,18 +1069,24 @@ const server = createServer(async (req, res) => {
       },
       body: JSON.stringify(payload),
     });
+    recordApiSpeed('POST /payments', reply.durationMs, reply.status, reply.ok);
 
     if (reply.ok && reply.body?.data) {
-      state.payments.unshift(reply.body.data);
+      const paymentItem = { ...reply.body.data, api_speed_ms: reply.durationMs };
+      state.payments.unshift(paymentItem);
       return sendJson(res, 201, {
         ok: true,
         status: reply.status,
-        payment: reply.body.data,
+        durationMs: reply.durationMs,
+        apiSpeed: getApiSpeedSummary(),
+        payment: paymentItem,
       });
     }
     return sendJson(res, reply.status, {
       ok: false,
       status: reply.status,
+      durationMs: reply.durationMs,
+      apiSpeed: getApiSpeedSummary(),
       body: reply.body,
     });
   }
@@ -964,21 +1110,31 @@ const server = createServer(async (req, res) => {
         headers: { Authorization: `Bearer ${apiKey}` },
       }),
     ]);
+    recordApiSpeed('GET /payments/:id', pRes.durationMs, pRes.status, pRes.ok);
 
     if (pRes.ok && pRes.body?.data) {
       const idx = state.payments.findIndex(
         (x) => x.payment_id === pRes.body.data.payment_id,
       );
+      const updatedPayment = { ...pRes.body.data, api_speed_ms: pRes.durationMs };
       if (idx >= 0) {
-        state.payments[idx] = { ...state.payments[idx], ...pRes.body.data };
+        state.payments[idx] = { ...state.payments[idx], ...updatedPayment };
       }
       return sendJson(res, 200, {
         ok: true,
-        payment: pRes.body.data,
+        durationMs: pRes.durationMs,
+        monitoringDurationMs: mRes.durationMs,
+        apiSpeed: getApiSpeedSummary(),
+        payment: updatedPayment,
         monitoring: mRes.ok ? mRes.body.data : null,
       });
     }
-    return sendJson(res, pRes.status, { ok: false, body: pRes.body });
+    return sendJson(res, pRes.status, {
+      ok: false,
+      durationMs: pRes.durationMs,
+      apiSpeed: getApiSpeedSummary(),
+      body: pRes.body,
+    });
   }
 
   if (req.method === 'POST' && url.pathname === '/webhook') {
@@ -1018,4 +1174,6 @@ server.on('error', (err) => {
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`[SakuraPay Developer Test App] Listening on http://localhost:${PORT}`);
   console.log(`[SakuraPay Developer Test App] Target API: ${SAKURAPAY_API_BASE}`);
+  // Pre-warm DNS + TLS Keep-Alive session to target API on startup
+  void callSakuraPay('/health').catch(() => undefined);
 });

@@ -7,6 +7,7 @@ export const BROWSER_MONITOR_JOB_NAMES = {
   RECONCILE_PAYMENT: 'RECONCILE_PAYMENT',
   CLEANUP_BROWSER_SESSION: 'CLEANUP_BROWSER_SESSION',
   DISPATCH_PAYMENT_WEBHOOK: 'DISPATCH_PAYMENT_WEBHOOK',
+  PREWARM_ABA_LINK: 'PREWARM_ABA_LINK',
 } as const;
 
 export type BrowserMonitorJobName =
@@ -71,13 +72,18 @@ export interface DispatchPaymentWebhookJobData {
   readonly eventType: string;
 }
 
+export interface PrewarmAbaLinkJobData {
+  readonly linkUrl: string;
+}
+
 export type BrowserMonitoringJobData =
   | CreateAbaCheckoutAndMonitorJobData
   | StartPaymentMonitorJobData
   | ProcessAbaResponseJobData
   | ReconcilePaymentJobData
   | CleanupBrowserSessionJobData
-  | DispatchPaymentWebhookJobData;
+  | DispatchPaymentWebhookJobData
+  | PrewarmAbaLinkJobData;
 
 export type AbaResponseClassification =
   | 'CHECKOUT_REQUEST_SUCCESS'

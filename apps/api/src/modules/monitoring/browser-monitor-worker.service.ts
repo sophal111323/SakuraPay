@@ -31,6 +31,7 @@ import {
   type CleanupBrowserSessionJobData,
   type CreateAbaCheckoutAndMonitorJobData,
   type CreateAbaCheckoutAndMonitorResult,
+  type PrewarmAbaLinkJobData,
   type ProcessAbaResponseJobData,
   type ReconcilePaymentJobData,
   type StartPaymentMonitorJobData,
@@ -57,7 +58,7 @@ interface WarmContextEntry {
 
 const WARM_CONTEXT_TTL_MS = 300_000;
 const WARM_CONTEXTS_PER_LINK = 2;
-const MAX_WARM_POOL_SIZE = 8;
+const MAX_WARM_POOL_SIZE = 12;
 
 @Injectable()
 export class BrowserMonitorWorkerService
@@ -213,6 +214,13 @@ export class BrowserMonitorWorkerService
         );
       case BROWSER_MONITOR_JOB_NAMES.DISPATCH_PAYMENT_WEBHOOK:
         return this.webhookWorker.flushPendingOutbox();
+      case BROWSER_MONITOR_JOB_NAMES.PREWARM_ABA_LINK: {
+        const { linkUrl } = job.data as PrewarmAbaLinkJobData;
+        if (typeof linkUrl === 'string' && linkUrl.startsWith('https://link.payway.com.kh/')) {
+          await this.replenishWarmContext(linkUrl);
+        }
+        return { prewarmed: true };
+      }
       default:
         this.logger.warn({
           event: 'unknown_browser_monitor_job',
@@ -306,23 +314,41 @@ export class BrowserMonitorWorkerService
     await this.getBrowser();
     if (!this.encryption || this.isShuttingDown) return;
 
-    const settings = await this.prisma.merchantPaymentSetting
-      .findMany({
-        where: {
-          provider: PaymentProviderType.ABA_STATIC_LINK,
-          isEnabled: true,
-        },
-        select: { encryptedConfig: true },
-        orderBy: { updatedAt: 'desc' },
-        take: 8,
-      })
-      .catch(() => []);
+    const [activeApiKeys, settings] = await Promise.all([
+      this.prisma.apiKey
+        .findMany({
+          where: {
+            revokedAt: null,
+            abaEncryptedConfig: { not: null },
+          },
+          select: { abaEncryptedConfig: true },
+          orderBy: [{ lastUsedAt: 'desc' }, { createdAt: 'desc' }],
+          take: 8,
+        })
+        .catch(() => []),
+      this.prisma.merchantPaymentSetting
+        .findMany({
+          where: {
+            provider: PaymentProviderType.ABA_STATIC_LINK,
+            isEnabled: true,
+          },
+          select: { encryptedConfig: true },
+          orderBy: { updatedAt: 'desc' },
+          take: 8,
+        })
+        .catch(() => []),
+    ]);
 
     const uniqueLinks = new Set<string>();
-    for (const setting of settings) {
+    const encryptedPayloads = [
+      ...activeApiKeys.map((row) => row.abaEncryptedConfig).filter((v): v is string => Boolean(v)),
+      ...settings.map((row) => row.encryptedConfig),
+    ];
+
+    for (const cipher of encryptedPayloads) {
       try {
         const parsed = JSON.parse(
-          this.encryption.decryptText(setting.encryptedConfig),
+          this.encryption.decryptText(cipher),
         ) as { merchantLinkUrl?: unknown };
         if (typeof parsed.merchantLinkUrl !== 'string') continue;
         const url = new URL(parsed.merchantLinkUrl);
@@ -332,7 +358,7 @@ export class BrowserMonitorWorkerService
       } catch {
         // Ignore invalid or legacy encrypted configs during background boot pre-warm
       }
-      if (uniqueLinks.size >= 4) break;
+      if (uniqueLinks.size >= 6) break;
     }
 
     for (const linkUrl of uniqueLinks) {
@@ -388,6 +414,9 @@ export class BrowserMonitorWorkerService
               this.warmPool.delete(linkUrl);
             }
             void entry.context.close().catch(() => undefined);
+            if (!this.isShuttingDown) {
+              void this.replenishWarmContext(linkUrl);
+            }
           }
         }, WARM_CONTEXT_TTL_MS),
       };

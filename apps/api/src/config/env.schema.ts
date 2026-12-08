@@ -60,7 +60,7 @@ export const envSchema = z
     API_KEY_HMAC_PEPPER: z
       .string()
       .min(32, 'API_KEY_HMAC_PEPPER must be at least 32 characters'),
-    BROWSER_MONITOR_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(3),
+    BROWSER_MONITOR_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(6),
     BROWSER_MONITOR_TIMEOUT_MS: z.coerce
       .number()
       .int()
